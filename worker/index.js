@@ -1,5 +1,5 @@
 const DATABASE_URL =
-  "https://raw.githubusercontent.com/Maneetbal/roblox-server-locations/main/database.json";
+  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/main/database.json";
 
 let databaseCache;
 let databaseCacheExpires = 0;
