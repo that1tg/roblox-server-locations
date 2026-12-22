@@ -8,7 +8,7 @@ This project is unofficial and is not affiliated with Roblox.
 
 ## 1. Submit an IP address for consideration
 
-To suggest an IP address, open a [GitHub issue](https://github.com/Maneetbal/roblox-server-locations/issues).
+To suggest an IP address, open a [GitHub issue](https://github.com/that1tg/roblox-server-locations/issues).
 
 Include whatever information you have:
 
@@ -106,7 +106,7 @@ A missing hostname, a hostname that does not resolve to the exact IP, or a hostn
 
 ### 2.5 Submit a verified-entry proposal
 
-Open a [GitHub issue](https://github.com/Maneetbal/roblox-server-locations/issues) and state that you are requesting **verified-list consideration**. Include:
+Open a [GitHub issue](https://github.com/that1tg/roblox-server-locations/issues) and state that you are requesting **verified-list consideration**. Include:
 
 - Exact Ctrl+Shift+F3 diagnostic line and observation date.
 - Screenshot of the diagnostic output.
