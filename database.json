@@ -1463,6 +1463,14 @@
   "org": "AWS"
 }
 {
+  "cdir": "16.214.60.0/22",
+  "city": "Frankfurt",
+  "region": "Hessen",
+  "country": "Germany",
+  "loc": "50.1106,8.6821",
+  "org": "AWS"
+}
+{
   "cdir": "18.89.0.0/18",
   "city": "Frankfurt",
   "region": "Hessen",
