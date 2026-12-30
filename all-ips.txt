@@ -2109,7 +2109,7 @@ United States
 - New York City, NY
   - 128.116.30.0/24 (Roblox)
   - 128.116.32.0/24 (Roblox)
-- San Jose, CA
+- San Jose / San Francisco Bay Area, CA
   - 128.116.67.0/24 (Roblox)
   - 128.116.117.0/24 (Roblox)
   - 209.206.42.0/24 (Roblox)

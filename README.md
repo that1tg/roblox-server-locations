@@ -48,6 +48,23 @@ Location labels are estimates supported by multiple types of evidence. No single
 - **ICMP limitations:** Some IPs do not answer ping. Record `ICMP=No response` when appropriate. A timeout does not prove that an IP is invalid or unused.
 - **Related endpoints:** If a nearby address is tested instead of the exact game-instance IP, label it separately. For example, an `.3` endpoint is not the same address as an instance ending in `.33`; its result is indirect evidence only.
 
+## San Francisco Bay Area: SJC / SFO
+
+Roblox's `game.ServerRegion` value uses a three-letter airport code for the airport nearest the data center; it does not identify a specific building or guarantee that the facility is inside the named city.
+
+This reference groups Northern California entries under **San Jose / San Francisco Bay Area, CA (SJC / SFO)** because the available public evidence does not reliably distinguish the exact metro-area assignment or the type of Roblox infrastructure in each city.
+
+**The infrastructure split is unknown.** This project has not established what Roblox services or infrastructure are present in San Jose versus San Francisco, or whether either location hosts live game instances, edge/network equipment, or other services. Do not interpret the combined label as proof of a Roblox-operated physical data center in both cities, or as evidence that every listed IP belongs to both cities.
+
+### Server-region code evidence
+
+- **SFO** — included in a Roblox staff-posted list of current server-region codes on December 8, 2026.
+- **SJC** — appeared in an earlier community-provided example, but was absent from the staff-posted list above. Treat SJC as community-reported and not independently confirmed as a current Roblox server-region code.
+
+Sources: [Roblox announcement explaining `game.ServerRegion`](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710), [community example listing SJC and SFO](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710/10), and [Roblox staff's December 8 list of current codes](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710/29).
+
+The combined Bay Area coordinates in `database.json` are an approximate metro-area midpoint for display and matching purposes, not a measured data-center location. The Roblox-registered prefixes in `roblox-ips.txt` remain marked **Reserved** and are not verified live game-instance IPs.
+
 ## Roblox hostname verification
 
 Roblox hostname verification is an additional location check. The hostname pattern is:

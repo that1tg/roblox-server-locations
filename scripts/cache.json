@@ -101,10 +101,6 @@
       "region": "",
       "loc": "20.80522,-99.88374"
     },
-    "San Jose|United States": {
-      "region": "",
-      "loc": "37.33617,-121.89059"
-    },
     "Santiago|Chile": {
       "region": "",
       "loc": "-33.43770,-70.65107"
@@ -241,10 +237,6 @@
       "region": "Queretaro",
       "loc": "20.59230,-100.39174"
     },
-    "San Jose, CA|United States": {
-      "region": "California",
-      "loc": "37.33617,-121.89059"
-    },
     "Santiago, CL|Chile": {
       "region": "Región Metropolitana de Santiago",
       "loc": "-33.43770,-70.65107"
@@ -280,6 +272,10 @@
     "Zurich, CH|Switzerland": {
       "region": "Zurich",
       "loc": "47.37445,8.54104"
+    },
+    "San Jose / San Francisco Bay Area, CA|United States": {
+      "region": "California",
+      "loc": "37.5566,-122.1529"
     }
   }
 }

@@ -2058,7 +2058,7 @@ United States
   - 155.146.80.0/20 (AWS)
   - 161.193.0.0/18 (AWS)
   - 198.41.101.0/24 (AWS)
-- San Jose, CA
+- San Jose / San Francisco Bay Area, CA
   - 1.178.100.0/24 (AWS)
   - 3.2.54.0/24 (AWS)
   - 3.2.86.0/24 (AWS)

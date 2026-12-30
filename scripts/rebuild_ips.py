@@ -23,7 +23,7 @@ LOCATIONS = [
     ("United States", "Boardman, OR", "us-west-2"),
     ("United States", "Columbus, OH", "us-east-2"),
     ("United States", "Miami, FL", "us-east-1-mia-1", "us-east-1-mia-2", "us-east-1-wl1-mia-wlz-1"),
-    ("United States", "San Jose, CA", "us-west-1"),
+    # Group Northern California under the Bay Area; public evidence does not distinguish SJC from SFO.\n    ("United States", "San Jose / San Francisco Bay Area, CA", "us-west-1"),
     ("Argentina", "Buenos Aires, AR", "us-east-1-bue-1"),
     ("Brazil", "Sao Paulo, BR", "sa-east-1"),
     ("Chile", "Santiago, CL", "us-east-1-scl-1"),
