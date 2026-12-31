@@ -52,7 +52,7 @@ Location labels are estimates supported by multiple types of evidence. No single
 
 Roblox's `game.ServerRegion` value uses a three-letter airport code for the airport nearest the data center; it does not identify a specific building or guarantee that the facility is inside the named city.
 
-The **Roblox-registered prefixes** in this reference are grouped under **San Jose / San Francisco Bay Area, CA (SJC / SFO)** because the available public evidence does not reliably distinguish the exact metro-area assignment or the type of Roblox infrastructure in each city. This grouping applies to the Roblox prefixes only; it does not replace AWS's separate **San Jose, CA (`us-west-1`)** region.
+The **Roblox-registered prefixes** use **San Jose, CA (San Francisco Bay Area; exact city unconfirmed)** as a cautious display label because the available public evidence does not reliably distinguish the exact metro-area assignment or the type of Roblox infrastructure present. This applies to the Roblox prefixes only; it does not replace AWS's separate **San Jose, CA (`us-west-1`)** region. This grouping applies to the Roblox prefixes only; it does not replace AWS's separate **San Jose, CA (`us-west-1`)** region.
 
 **The infrastructure split is unknown.** This project has not established what Roblox services or infrastructure are present in San Jose versus San Francisco, or whether either location hosts live game instances, edge/network equipment, or other services. Do not interpret the combined label as proof of a Roblox-operated physical data center in both cities, or as evidence that every listed IP belongs to both cities.
 
@@ -63,7 +63,7 @@ The **Roblox-registered prefixes** in this reference are grouped under **San Jos
 
 Sources: [Roblox announcement explaining `game.ServerRegion`](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710), [community example listing SJC and SFO](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710/10), and [Roblox staff's December 8 list of current codes](https://devforum.roblox.com/t/read-your-games-server-region-with-new-api/4996710/29).
 
-The combined Bay Area coordinates in `database.json` are an approximate metro-area midpoint for display and matching purposes, not a measured data-center location. The four Roblox prefixes are marked **Reserved** at the city heading in `roblox-ips.txt`, not individually on each IP line; they are not verified live game-instance IPs. AWS `us-west-1` ranges remain listed separately as **San Jose, CA**.
+The coordinates in `database.json` are an approximate Bay Area midpoint for display and matching purposes, not a measured data-center location. The Roblox prefixes are marked **Reserved** in the city heading in `roblox-ips.txt`, not individually on each IP line; they are not verified live game-instance IPs. AWS `us-west-1` ranges remain listed separately as **San Jose, CA**.
 
 ## Roblox hostname verification
 

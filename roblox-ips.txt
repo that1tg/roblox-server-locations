@@ -76,7 +76,7 @@ United States
 - New York City, NY
   - 128.116.30.0/24
   - 128.116.32.0/24
-- San Jose / San Francisco Bay Area, CA (Reserved)
+- San Jose, CA (San Francisco Bay Area; exact city unconfirmed; Reserved)
   - 128.116.67.0/24
   - 128.116.117.0/24
   - 209.206.42.0/24
