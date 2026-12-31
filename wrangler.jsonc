@@ -1,7 +1,10 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "rblx",
+  "name": "api",
   "main": "worker/index.js",
   "compatibility_date": "2026-11-14",
-  "workers_dev": true
+  "workers_dev": true,
+  "cache": {
+    "enabled": true
+  }
 }
