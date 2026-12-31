@@ -6,7 +6,6 @@ const DATABASE_URLS = [
 let databaseCache;
 let databaseTextCache;
 let databaseCacheExpires = 0;
-let databasePromise;
 let lastGlobalLookupAt = 0;
 const lastUserLookupAt = new Map();
 
@@ -155,21 +154,15 @@ async function loadDatabase() {
 async function getDatabase() {
   const now = Date.now();
   if (databaseCache && now < databaseCacheExpires) return databaseCache;
-  if (databasePromise) return databasePromise;
 
-  databasePromise = (async () => {
-    const snapshot = await loadDatabase();
-    databaseCache = snapshot.records;
-    databaseTextCache = snapshot.text;
-    databaseCacheExpires = Date.now() + DATABASE_TTL;
-    return databaseCache;
-  })();
-
-  try {
-    return await databasePromise;
-  } finally {
-    databasePromise = null;
-  }
+  // Do not share an in-flight Promise between Worker requests. Cloudflare
+  // binds pending Promises to the request that created them, so a later
+  // request must not await a Promise left over from an earlier request.
+  const snapshot = await loadDatabase();
+  databaseCache = snapshot.records;
+  databaseTextCache = snapshot.text;
+  databaseCacheExpires = Date.now() + DATABASE_TTL;
+  return databaseCache;
 }
 
 async function getDatabaseText() {
