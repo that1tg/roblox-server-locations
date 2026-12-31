@@ -52,7 +52,7 @@ Location labels are estimates supported by multiple types of evidence. No single
 
 Roblox's `game.ServerRegion` value uses a three-letter airport code for the airport nearest the data center; it does not identify a specific building or guarantee that the facility is inside the named city.
 
-The **Roblox-registered prefixes** use **San Jose, CA (San Francisco Bay Area; exact city unconfirmed)** as a cautious display label because the available public evidence does not reliably distinguish the exact metro-area assignment or the type of Roblox infrastructure present. This applies to the Roblox prefixes only; it does not replace AWS's separate **San Jose, CA (`us-west-1`)** region. This grouping applies to the Roblox prefixes only; it does not replace AWS's separate **San Jose, CA (`us-west-1`)** region.
+The **Roblox-registered prefixes** use **San Jose, CA (San Francisco Bay Area; exact city unconfirmed)** as a cautious display label because the available public evidence does not reliably distinguish the exact metro-area assignment or the type of Roblox infrastructure present. This applies to the Roblox prefixes only; AWS's separate **San Jose, CA (`us-west-1`)** region remains unchanged.
 
 **The infrastructure split is unknown.** This project has not established what Roblox services or infrastructure are present in San Jose versus San Francisco, or whether either location hosts live game instances, edge/network equipment, or other services. Do not interpret the combined label as proof of a Roblox-operated physical data center in both cities, or as evidence that every listed IP belongs to both cities.
 

@@ -1,7 +1,10 @@
-const DATABASE_URL =
-  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/main/database.json";
+const DATABASE_URLS = [
+  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/main/database.json",
+  "https://cdn.jsdelivr.net/gh/that1tg/roblox-server-locations@main/database.json"
+];
 
 let databaseCache;
+let databaseTextCache;
 let databaseCacheExpires = 0;
 let databasePromise;
 let lastGlobalLookupAt = 0;
@@ -118,12 +121,35 @@ function parseDatabase(text) {
   return records;
 }
 
-async function getDatabaseText() {
-  const response = await fetch(DATABASE_URL, {
-    cf: { cacheTtl: 120, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error("Database unavailable");
-  return response.text();
+async function loadDatabase() {
+  const failures = [];
+
+  for (const url of DATABASE_URLS) {
+    try {
+      const response = await fetch(url, {
+        cf: { cacheTtl: 120, cacheEverything: true }
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      const text = await response.text();
+      const records = parseDatabase(text);
+      if (!records.every(record =>
+        record && typeof record.cdir === "string" &&
+        typeof record.city === "string" &&
+        typeof record.country === "string"
+      )) {
+        throw new Error("Database contains an invalid record");
+      }
+
+      return { text, records };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unknown error";
+      failures.push(`${new URL(url).hostname}: ${reason}`);
+      console.error("IP location database source failed:", url, reason);
+    }
+  }
+
+  throw new Error(`All IP location database sources failed: ${failures.join("; ")}`);
 }
 
 async function getDatabase() {
@@ -132,10 +158,11 @@ async function getDatabase() {
   if (databasePromise) return databasePromise;
 
   databasePromise = (async () => {
-    const records = parseDatabase(await getDatabaseText());
-    databaseCache = records;
+    const snapshot = await loadDatabase();
+    databaseCache = snapshot.records;
+    databaseTextCache = snapshot.text;
     databaseCacheExpires = Date.now() + DATABASE_TTL;
-    return records;
+    return databaseCache;
   })();
 
   try {
@@ -145,22 +172,68 @@ async function getDatabase() {
   }
 }
 
+async function getDatabaseText() {
+  await getDatabase();
+  return databaseTextCache;
+}
+
 async function getExternalLocation(ip) {
-  const response = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`, {
-    cf: { cacheTtl: 3600, cacheEverything: true }
-  });
-  if (!response.ok) throw new Error("IPinfo lookup failed");
-  const data = await response.json();
-  if (!data.ip || data.error) throw new Error("IPinfo returned no result");
-  return {
-    api: "ipinfo",
-    ip,
-    city: data.city || "",
-    region: data.region || "",
-    country: data.country || "",
-    ...(data.loc ? { loc: data.loc } : {}),
-    ...(data.org ? { org: data.org } : {})
-  };
+  const failures = [];
+
+  try {
+    const response = await fetch(`https://ipinfo.io/${encodeURIComponent(ip)}/json`, {
+      cf: { cacheTtl: 3600, cacheEverything: true }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (!data.ip || data.error) throw new Error("IPinfo returned no result");
+
+    return {
+      api: "ipinfo",
+      ip,
+      city: data.city || "",
+      region: data.region || "",
+      country: data.country || "",
+      ...(data.loc ? { loc: data.loc } : {}),
+      ...(data.org ? { org: data.org } : {})
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Unknown error";
+    failures.push(`IPinfo: ${reason}`);
+    console.error("IPinfo lookup failed:", reason);
+  }
+
+  try {
+    const response = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, {
+      cf: { cacheTtl: 3600, cacheEverything: true }
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    if (data.success !== true || !data.ip) {
+      throw new Error(data.message || "ipwho.is returned no result");
+    }
+
+    const hasCoordinates =
+      Number.isFinite(data.latitude) && Number.isFinite(data.longitude);
+
+    return {
+      api: "ipwho.is",
+      ip,
+      city: data.city || "",
+      region: data.region || "",
+      country: data.country || "",
+      ...(hasCoordinates ? { loc: `${data.latitude},${data.longitude}` } : {}),
+      ...(data.connection && data.connection.isp
+        ? { org: data.connection.isp }
+        : {})
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Unknown error";
+    failures.push(`ipwho.is: ${reason}`);
+    console.error("ipwho.is lookup failed:", reason);
+  }
+
+  throw new Error(`All external IP geolocation providers failed: ${failures.join("; ")}`);
 }
 
 export default {
@@ -192,8 +265,10 @@ export default {
             "cache-control": "public, max-age=120"
           }
         });
-      } catch {
-        return json({ error: "Could not load database" }, 502);
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : "Unknown error";
+        console.error("Database endpoint failed:", detail);
+        return json({ error: "Could not load database", detail }, 502);
       }
     }
 
@@ -259,8 +334,10 @@ export default {
       }
 
       return json(await getExternalLocation(requestedIP));
-    } catch {
-      return json({ error: "Could not load IP location data" }, 502);
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Unknown error";
+      console.error("IP location lookup failed:", detail);
+      return json({ error: "Could not load IP location data", detail }, 502);
     }
   }
 };
