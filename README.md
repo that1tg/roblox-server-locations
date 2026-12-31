@@ -17,7 +17,52 @@ Find **Roblox game server IP ranges**, estimated **Roblox server locations**, an
 
 ## JSON API
 
-The compact static JSON database is available at [`database.json`](database.json) in the repository root. It is rebuilt alongside `aws-ips.txt` and `all-ips.txt` by the **Rebuild IPs** GitHub Actions workflow; clients download and cache the array for local IPv4/CIDR matching.
+### Hosted API
+
+The community-hosted Cloudflare Worker API is available at:
+
+```text
+GET https://api.rblxgeo.workers.dev/{ip}/json
+```
+
+Example:
+
+```text
+https://api.rblxgeo.workers.dev/128.116.115.33/json
+```
+
+The API checks this project's CIDR database first. If an address is not present in the local database, the Worker tries external IP-geolocation providers (IPinfo, then ipwho.is). Results are estimates, not confirmation of a physical Roblox server location.
+
+The database can also be retrieved directly from the Worker:
+
+```text
+https://api.rblxgeo.workers.dev/database.json
+```
+
+### Use the database yourself
+
+If you would rather not send IP lookup requests to the hosted API, download the database and perform CIDR matching in your own application:
+
+- **Raw GitHub database:** [database.json](https://raw.githubusercontent.com/that1tg/roblox-server-locations/refs/heads/main/database.json)
+- **Repository copy:** [database.json](database.json)
+
+The file is a JSON array of records containing a CIDR prefix (`cdir`), city, region, country, and optional location/organization metadata. Your application can download it and perform IPv4/IPv6 CIDR matching locally. A local-only implementation does not need to send the target IP to this project's Worker or to its fallback geolocation providers.
+
+### Run your own API
+
+The Worker source is in [`worker/index.js`](worker/index.js), with deployment settings in [`wrangler.jsonc`](wrangler.jsonc). To deploy your own copy:
+
+1. Fork or clone this repository.
+2. Install and authenticate [Cloudflare Wrangler](https://developers.cloudflare.com/workers/wrangler/).
+3. Run `npx wrangler deploy` from the repository root.
+
+The Wrangler configuration names the Worker `api`. Cloudflare's `workers.dev` hostname also includes your account's Workers subdomain. To use the exact address `api.rblxgeo.workers.dev`, the account's Workers subdomain must be `rblxgeo`; otherwise, use the hostname Cloudflare assigns to your account.
+
+### Caching
+
+The Worker enables Cloudflare Workers Cache for successful GET responses. Successful API responses and `/database.json` are cached for five minutes, with a short stale-while-revalidate window. Cache hits reduce Worker execution and CPU use, but **still count as incoming Worker requests** under Cloudflare's Workers request allowance.
+
+The Worker keeps the parsed database in each runtime isolate and revalidates the GitHub raw-file ETag every 60 seconds. If GitHub reports that the file has not changed, the existing parsed database is retained; the full database is downloaded and parsed again only after its ETag changes. If GitHub is temporarily unavailable, the last known-good database remains in use. Because API responses are separately edge-cached, a database update may take up to the response-cache lifetime (plus the stale window) to appear in an already-cached IP result.
 
 
 ## How to identify a Roblox game-server IP
