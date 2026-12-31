@@ -1,15 +1,18 @@
 const DATABASE_URLS = [
-  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/main/database.json",
+  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/refs/heads/main/database.json",
   "https://cdn.jsdelivr.net/gh/that1tg/roblox-server-locations@main/database.json"
 ];
 
 let databaseCache;
 let databaseTextCache;
-let databaseCacheExpires = 0;
+let databaseEtag;
+let databaseLastCheckedAt = 0;
 let lastGlobalLookupAt = 0;
 const lastUserLookupAt = new Map();
 
-const DATABASE_TTL = 120_000;
+// Keep the parsed database in each isolate and revalidate its GitHub ETag
+// periodically. The full JSON is downloaded again only when the GitHub blob changes.
+const DATABASE_REVALIDATE_INTERVAL = 60_000;
 const USER_LOOKUP_INTERVAL = 2_000;
 const GLOBAL_LOOKUP_INTERVAL = 1_000;
 
@@ -19,10 +22,15 @@ const HEADERS = {
   "cache-control": "public, max-age=300"
 };
 
-function json(data, status = 200) {
+function json(data, status = 200, cacheControl = status === 200
+  ? "public, max-age=300, stale-while-revalidate=60"
+  : "no-store") {
   return new Response(JSON.stringify(data, null, 2), {
     status,
-    headers: HEADERS
+    headers: {
+      ...HEADERS,
+      "cache-control": cacheControl
+    }
   });
 }
 
@@ -120,14 +128,23 @@ function parseDatabase(text) {
   return records;
 }
 
-async function loadDatabase() {
+async function loadDatabase(etag) {
   const failures = [];
 
-  for (const url of DATABASE_URLS) {
+  for (let index = 0; index < DATABASE_URLS.length; index++) {
+    const url = DATABASE_URLS[index];
     try {
+      const headers = index === 0 && etag ? { "If-None-Match": etag } : {};
       const response = await fetch(url, {
-        cf: { cacheTtl: 120, cacheEverything: true }
+        headers,
+        // GitHub is the source of truth. Do not let an intermediary cache hide
+        // a newly committed database version from the ETag revalidation.
+        cf: { cacheTtl: 0 }
       });
+
+      if (response.status === 304 && databaseCache) {
+        return { notModified: true, etag };
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const text = await response.text();
@@ -140,7 +157,11 @@ async function loadDatabase() {
         throw new Error("Database contains an invalid record");
       }
 
-      return { text, records };
+      return {
+        text,
+        records,
+        etag: index === 0 ? response.headers.get("ETag") || undefined : undefined
+      };
     } catch (error) {
       const reason = error instanceof Error ? error.message : "Unknown error";
       failures.push(`${new URL(url).hostname}: ${reason}`);
@@ -153,15 +174,30 @@ async function loadDatabase() {
 
 async function getDatabase() {
   const now = Date.now();
-  if (databaseCache && now < databaseCacheExpires) return databaseCache;
+  if (databaseCache && now - databaseLastCheckedAt < DATABASE_REVALIDATE_INTERVAL) {
+    return databaseCache;
+  }
 
   // Do not share an in-flight Promise between Worker requests. Cloudflare
   // binds pending Promises to the request that created them, so a later
   // request must not await a Promise left over from an earlier request.
-  const snapshot = await loadDatabase();
-  databaseCache = snapshot.records;
-  databaseTextCache = snapshot.text;
-  databaseCacheExpires = Date.now() + DATABASE_TTL;
+  try {
+    const snapshot = await loadDatabase(databaseEtag);
+    if (!snapshot.notModified) {
+      databaseCache = snapshot.records;
+      databaseTextCache = snapshot.text;
+      databaseEtag = snapshot.etag;
+    }
+    databaseLastCheckedAt = Date.now();
+  } catch (error) {
+    // Keep serving the last known-good snapshot if GitHub is temporarily down.
+    // Retry after the normal interval instead of failing every API request.
+    databaseLastCheckedAt = Date.now();
+    if (!databaseCache) throw error;
+    console.error("Using cached IP location database after revalidation failure:",
+      error instanceof Error ? error.message : "Unknown error");
+  }
+
   return databaseCache;
 }
 
@@ -255,7 +291,7 @@ export default {
         return new Response(await getDatabaseText(), {
           headers: {
             ...HEADERS,
-            "cache-control": "public, max-age=120"
+            "cache-control": "public, max-age=300, stale-while-revalidate=60"
           }
         });
       } catch (error) {
