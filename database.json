@@ -17135,6 +17135,22 @@
   "org": "AWS"
 }
 {
+  "cdir": "128.116.67.0/24",
+  "city": "San Jose",
+  "region": "California",
+  "country": "United States",
+  "loc": "37.3362,-121.8906",
+  "org": "Roblox"
+}
+{
+  "cdir": "128.116.117.0/24",
+  "city": "San Jose",
+  "region": "California",
+  "country": "United States",
+  "loc": "37.3362,-121.8906",
+  "org": "Roblox"
+}
+{
   "cdir": "136.8.0.0/15",
   "city": "San Jose",
   "region": "California",
@@ -17463,6 +17479,22 @@
   "org": "AWS"
 }
 {
+  "cdir": "209.206.42.0/24",
+  "city": "San Jose",
+  "region": "California",
+  "country": "United States",
+  "loc": "37.3362,-121.8906",
+  "org": "Roblox"
+}
+{
+  "cdir": "209.206.43.0/24",
+  "city": "San Jose",
+  "region": "California",
+  "country": "United States",
+  "loc": "37.3362,-121.8906",
+  "org": "Roblox"
+}
+{
   "cdir": "216.182.236.0/23",
   "city": "San Jose",
   "region": "California",
@@ -17477,38 +17509,6 @@
   "country": "United States",
   "loc": "37.3362,-121.8906",
   "org": "AWS"
-}
-{
-  "cdir": "128.116.67.0/24",
-  "city": "San Jose / San Francisco Bay Area",
-  "region": "California",
-  "country": "United States",
-  "loc": "37.5566,-122.1529",
-  "org": "Roblox"
-}
-{
-  "cdir": "128.116.117.0/24",
-  "city": "San Jose / San Francisco Bay Area",
-  "region": "California",
-  "country": "United States",
-  "loc": "37.5566,-122.1529",
-  "org": "Roblox"
-}
-{
-  "cdir": "209.206.42.0/24",
-  "city": "San Jose / San Francisco Bay Area",
-  "region": "California",
-  "country": "United States",
-  "loc": "37.5566,-122.1529",
-  "org": "Roblox"
-}
-{
-  "cdir": "209.206.43.0/24",
-  "city": "San Jose / San Francisco Bay Area",
-  "region": "California",
-  "country": "United States",
-  "loc": "37.5566,-122.1529",
-  "org": "Roblox"
 }
 {
   "cdir": "128.116.115.0/24",

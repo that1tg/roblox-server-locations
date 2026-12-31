@@ -2110,12 +2110,11 @@ United States
 - New York City, NY
   - 128.116.30.0/24 (Roblox)
   - 128.116.32.0/24 (Roblox)
-- San Jose / San Francisco Bay Area, CA (Reserved)
+- San Jose, CA (San Francisco Bay Area; exact city unconfirmed; Reserved)
   - 128.116.67.0/24 (Roblox)
   - 128.116.117.0/24 (Roblox)
   - 209.206.42.0/24 (Roblox)
   - 209.206.43.0/24 (Roblox)
-- San Jose, CA
   - 13.52.0.0/32 (AWS, PINGABLE)
   - 1.178.100.0/24 (AWS)
   - 3.2.54.0/24 (AWS)
