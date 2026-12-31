@@ -1,6 +1,6 @@
 # Roblox Server IP Addresses, Locations, and Datacenter Reference
 
-Find **Roblox game server IP ranges**, estimated **Roblox server locations**, and documented **game-instance IP observations** in one community-maintained reference. The project organizes known Roblox-associated IPv4 ranges by country and city, separates Roblox-registered networks from AWS-associated ranges, and provides evidence notes to help readers judge location reliability.
+Find **Roblox game server IP ranges**, estimated **Roblox server locations**, and documented **game-instance IP observations** in one community-maintained reference. The project organizes known Roblox-associated IPv4 ranges by country and city, separates Roblox-registered networks from AWS- and GCP-associated ranges, and provides evidence notes to help readers judge location reliability.
 
 > **Unofficial community project:** This repository is not affiliated with, endorsed by, or maintained by Roblox. City labels are estimates based on available evidence; they are not confirmation of a physical Roblox data center.
 
@@ -11,7 +11,8 @@ Find **Roblox game server IP ranges**, estimated **Roblox server locations**, an
 | [`roblox-verified-ips.txt`](roblox-verified-ips.txt) | Game-instance IP observations, estimated locations, ICMP endpoint notes, and location confidence | Best starting point when looking for documented Roblox game-server IPs and location evidence |
 | [`roblox-ips.txt`](roblox-ips.txt) | IPv4 ranges registered to Roblox, grouped by estimated location | Finding Roblox-registered server IP ranges by city or region |
 | [`aws-ips.txt`](aws-ips.txt) | AWS-owned ranges associated with Roblox server use | Reviewing Roblox-associated Amazon Web Services IP ranges |
-| [`all-ips.txt`](all-ips.txt) | Combined Roblox-registered and AWS-associated IP range list | Searching the broadest consolidated list of Roblox-associated IPs |
+| [`gcp-ips.txt`](gcp-ips.txt) | Google Cloud IPv4 prefixes published for the Doha region (`me-central1`) | Reviewing Google Cloud's Qatar-region public IPv4 ranges |
+| [`all-ips.txt`](all-ips.txt) | Combined Roblox-registered, AWS-associated, and GCP regional IP range list | Searching the broadest consolidated list of Roblox-associated and cloud-provider IPs |
 
 **Looking for a specific city?** Open the relevant list and use your browser's Find feature (Ctrl+F) to search for a city, country, or IP prefix.
 
@@ -160,6 +161,7 @@ A location confidence rating should reflect the consistency and quality of the a
 
 - **Roblox-registered ranges** are assigned to Roblox according to public Internet registry records. Registration does not prove that every IP in a range runs a Roblox game server.
 - **AWS-associated ranges** are owned by Amazon Web Services and included only where there is evidence connecting the range to Roblox server use. AWS ownership alone is not enough.
+- **GCP regional ranges** in `gcp-ips.txt` are the IPv4 prefixes that Google's public feed assigns to `me-central1` (Doha). Their inclusion identifies Google's published regional allocation; it does not prove that Roblox uses every address in those prefixes. The daily IP rebuild refreshes this file from Google's feed and includes the prefixes in `all-ips.txt` and `database.json`.
 - **Estimated city labels** are based on geolocation, registry information, and network measurements. They do not identify a building or physical data-center facility.
 
 IP assignments, routing, and service usage can change. Lists may be incomplete or become outdated; use the evidence and dates when evaluating results.
@@ -174,9 +176,10 @@ Have a game-instance IP or better location evidence? Read [CONTRIBUTING.md](CONT
 - [ARIN RDAP](https://www.arin.net/)
 - [AWS public IP address ranges](https://ip-ranges.amazonaws.com/ip-ranges.json)
 - [AWS IP address geolocation feed](https://ip-ranges.amazonaws.com/geo-ip-feed.csv)
+- [Google Cloud public IP ranges](https://www.gstatic.com/ipranges/cloud.json)
 - [iplocation.net](https://www.iplocation.net/)
 - [Globalping](https://globalping.io/)
 
 ---
 
-*Search topics: Roblox server IP addresses, Roblox server IP list, Roblox game server IP lookup, Roblox datacenter locations, Roblox server locations by city, Roblox game-instance IPs, Roblox IPv4 ranges, Roblox AWS server IPs, and Roblox server location research.*
+*Search topics: Roblox server IP addresses, Roblox server IP list, Roblox game server IP lookup, Roblox datacenter locations, Roblox server locations by city, Roblox game-instance IPs, Roblox IPv4 ranges, Roblox AWS server IPs, Google Cloud Qatar IP ranges, and Roblox server location research.*

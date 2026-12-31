@@ -13,6 +13,10 @@ from pathlib import Path
 
 AWS = "https://ip-ranges.amazonaws.com/ip-ranges.json"
 REACH = "http://ec2-reachability.amazonaws.com/prefixes-ipv4.json"
+GCP = "https://www.gstatic.com/ipranges/cloud.json"
+GCP_REGION = "me-central1"
+GCP_COUNTRY = "Qatar"
+GCP_CITY = "Doha, QA"
 GEO = "https://photon.komoot.io/api/"
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
 CACHE_FILE = Path("scripts/cache.json")
@@ -119,14 +123,18 @@ def entry_sort_key(entry):
 
 
 def combined_entry_sort_key(entry):
-    """Order Roblox first, AWS ping targets second, and other AWS ranges last."""
+    """Order Roblox first, then AWS ping targets, AWS ranges, and GCP ranges."""
     display = entry.get("display", entry.get("raw", ""))
     if "(Roblox)" in display or "(Roblox, PINGABLE)" in display:
         priority = 0
     elif "(AWS, PINGABLE)" in display:
         priority = 1
-    else:
+    elif "(AWS)" in display:
         priority = 2
+    elif "(GCP)" in display:
+        priority = 3
+    else:
+        priority = 4
     return (priority, *entry_sort_key(entry))
 
 
@@ -295,10 +303,15 @@ def geocode(key):
              or address.get("village") or address.get("city_district") or city.split(",")[0])
     return key, (state.strip(), f"{float(item['lat']):.5f},{float(item['lon']):.5f}")
 def main():
-    with ThreadPoolExecutor(2) as pool:
-        aws, reach = (f.result() for f in (pool.submit(fetch, AWS), pool.submit(fetch, REACH)))
-    if not aws.get("syncToken") or not isinstance(aws.get("prefixes"), list) or not isinstance(reach, list):
-        raise RuntimeError("Invalid AWS feeds")
+    with ThreadPoolExecutor(3) as pool:
+        aws_future = pool.submit(fetch, AWS)
+        reach_future = pool.submit(fetch, REACH)
+        gcp_future = pool.submit(fetch, GCP)
+        aws, reach, gcp = aws_future.result(), reach_future.result(), gcp_future.result()
+    if (not aws.get("syncToken") or not isinstance(aws.get("prefixes"), list)
+            or not isinstance(reach, list)
+            or not gcp.get("syncToken") or not isinstance(gcp.get("prefixes"), list)):
+        raise RuntimeError("Invalid AWS or GCP feeds")
 
     ping = {}
     for item in reach:
@@ -322,12 +335,29 @@ def main():
             except (KeyError, ValueError, TypeError):
                 pass
 
+    # Google's feed includes IPv4 and IPv6 prefixes by region. The current
+    # text format and database parser are IPv4-only, so use only IPv4 prefixes
+    # explicitly scoped to Doha (me-central1).
+    gcp_networks = set()
+    for prefix in gcp["prefixes"]:
+        if prefix.get("service") != "Google Cloud" or prefix.get("scope") != GCP_REGION:
+            continue
+        try:
+            cidr = prefix.get("ipv4Prefix")
+            if cidr:
+                gcp_networks.add(ip.IPv4Network(cidr, strict=False))
+        except (ValueError, TypeError):
+            pass
+    if not gcp_networks:
+        raise RuntimeError(f"GCP validation failed: no IPv4 prefixes found for {GCP_REGION}")
+
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
-    # Build globally sorted AWS and combined lists. Location metadata stays on
-    # each row so sorting is independent of country/city grouping.
+    # Build globally sorted AWS, GCP, and combined lists. Location metadata
+    # stays on each row so sorting is independent of country/city grouping.
     all_entries = []
     aws_entries = []
+    gcp_entries = []
 
     def add_entry(country, city, address, label, sort_address=None, city_note=None):
         network = ip.ip_network(sort_address or address, strict=False)
@@ -341,6 +371,8 @@ def main():
         all_entries.append(entry)
         if label.startswith("AWS"):
             aws_entries.append(entry)
+        elif label.startswith("GCP"):
+            gcp_entries.append(entry)
 
     aws_count = ping_count = 0
     for country, city, *nbgs in LOCATIONS:
@@ -358,6 +390,11 @@ def main():
             aws_count += 1
     if not aws_count or not ping_count:
         raise RuntimeError(f"AWS validation failed: {aws_count} CIDRs, {ping_count} pingable IPs")
+
+    gcp_count = 0
+    for network in sorted(gcp_networks, key=lambda net: (int(net.network_address), net.prefixlen)):
+        add_entry(GCP_COUNTRY, GCP_CITY, str(network), "GCP")
+        gcp_count += 1
 
     roblox_source_text = Path("roblox-ips.txt").read_text(encoding="utf-8")
     roblox_date_match = re.search(r"^Last updated:\s*(.+)$", roblox_source_text, re.MULTILINE)
@@ -383,18 +420,27 @@ def main():
         })
         roblox_count += 1
 
+    all_title = "Combined Roblox, AWS, and GCP Server IP Addresses"
     all_text = render_grouped_file(
-        "Combined Roblox and AWS Server IP Addresses",
-        "============================================",
+        all_title,
+        "=" * len(all_title),
         today,
         all_entries,
         provider_priority=True,
     )
+    aws_title = "AWS IP Ranges Associated with Roblox Servers"
     aws_text = render_aws_file(
-        "AWS IP Ranges Associated with Roblox Servers",
-        "============================================",
+        aws_title,
+        "=" * len(aws_title),
         today,
         aws_entries,
+    )
+    gcp_title = "GCP IP Ranges Associated with Roblox Servers"
+    gcp_text = render_grouped_file(
+        gcp_title,
+        "=" * len(gcp_title),
+        today,
+        gcp_entries,
     )
     roblox_text = render_grouped_file(
         "Roblox Roblox Server IP Addresses",
@@ -403,7 +449,8 @@ def main():
         roblox_output_entries,
     )
 
-    records = parse_list(aws_text, "AWS") + parse_list(roblox_text, "Roblox")
+    records = (parse_list(aws_text, "AWS") + parse_list(gcp_text, "GCP")
+               + parse_list(roblox_text, "Roblox"))
     keys = {(x["geo_city"], x["country"]) for x in records}
     cache = {"version": 1, "locations": {}}
     if CACHE_FILE.exists():
@@ -470,13 +517,14 @@ def main():
         raise RuntimeError(f"Database validation failed: only {len(records)} records")
 
     Path("aws-ips.txt").write_text(aws_text, encoding="utf-8")
+    Path("gcp-ips.txt").write_text(gcp_text, encoding="utf-8")
     Path("all-ips.txt").write_text(all_text, encoding="utf-8")
     Path("roblox-ips.txt").write_text(roblox_text, encoding="utf-8")
     verified_text = sort_existing_location_file(Path("roblox-verified-ips.txt").read_text(encoding="utf-8"))
     Path("roblox-verified-ips.txt").write_text(verified_text, encoding="utf-8")
     database = json.dumps(records, indent=2, ensure_ascii=False) + "\n"
     Path("database.json").write_text(database, encoding="utf-8")
-    print(f"Built {aws_count} AWS ranges, {ping_count} pingable IPs, and {len(records)} database records; syncToken={aws['syncToken']}")
+    print(f"Built {aws_count} AWS ranges, {ping_count} pingable IPs, {gcp_count} GCP ranges, and {len(records)} database records; AWS syncToken={aws['syncToken']}; GCP syncToken={gcp['syncToken']}")
 
 if __name__ == "__main__":
     main()
