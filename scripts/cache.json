@@ -276,6 +276,10 @@
     "San Jose / San Francisco Bay Area, CA|United States": {
       "region": "California",
       "loc": "37.5566,-122.1529"
+    },
+    "San Jose, CA|United States": {
+      "region": "California",
+      "loc": "37.33617,-121.89059"
     }
   }
 }

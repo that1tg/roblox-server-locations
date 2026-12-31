@@ -23,7 +23,7 @@ LOCATIONS = [
     ("United States", "Boardman, OR", "us-west-2"),
     ("United States", "Columbus, OH", "us-east-2"),
     ("United States", "Miami, FL", "us-east-1-mia-1", "us-east-1-mia-2", "us-east-1-wl1-mia-wlz-1"),
-    # Group Northern California under the Bay Area; public evidence does not distinguish SJC from SFO.\n    ("United States", "San Jose / San Francisco Bay Area, CA", "us-west-1"),
+    ("United States", "San Jose, CA", "us-west-1"),
     ("Argentina", "Buenos Aires, AR", "us-east-1-bue-1"),
     ("Brazil", "Sao Paulo, BR", "sa-east-1"),
     ("Chile", "Santiago, CL", "us-east-1-scl-1"),
@@ -65,16 +65,20 @@ def region(nbg):
 def extract_entries(text):
     """Read either the legacy country/city layout or the flat sorted layout."""
     entries = []
-    country = city = None
+    country = city = city_note = None
     lines = text.splitlines()
     for i, line in enumerate(lines):
         if (line and not line.startswith((" ", "-")) and i + 1 < len(lines)
                 and re.fullmatch(r"-{3,}", lines[i + 1])):
             country = line.strip()
             city = None
+            city_note = None
             continue
         if line.startswith("- ") and not line.startswith("  - "):
-            city = re.sub(r"\s*\([^)]*\)", "", line[2:]).strip()
+            city_header = line[2:].strip()
+            city_note_match = re.fullmatch(r"(.*?)\s+\(([^()]*)\)", city_header)
+            city = city_note_match.group(1).strip() if city_note_match else city_header
+            city_note = city_note_match.group(2).strip() if city_note_match else None
             continue
         if not line.startswith("  - "):
             continue
@@ -102,6 +106,7 @@ def extract_entries(text):
             "note": match.group(2).strip(),
             "raw": raw,
             "city": entry_city,
+            "city_note": city_note,
             "country": entry_country,
         })
     return entries
@@ -136,7 +141,13 @@ def render_grouped_entries(entries, header=None, preserve_order=False,
     for country in sorted(grouped, key=str.casefold):
         out.extend([country, "-" * len(country)])
         for city in sorted(grouped[country], key=str.casefold):
-            out.append(f"- {city}")
+            city_note = next(
+                (entry.get("city_note") for entry in grouped[country][city]
+                 if entry.get("city_note")),
+                None,
+            )
+            suffix = f" ({city_note})" if city_note else ""
+            out.append(f"- {city}{suffix}")
             sort_key = combined_entry_sort_key if provider_priority else entry_sort_key
             for entry in sorted(grouped[country][city], key=sort_key):
                 out.append(f"  - {entry.get('display', entry.get('raw', ''))}")
@@ -318,12 +329,13 @@ def main():
     all_entries = []
     aws_entries = []
 
-    def add_entry(country, city, address, label, sort_address=None):
+    def add_entry(country, city, address, label, sort_address=None, city_note=None):
         network = ip.ip_network(sort_address or address, strict=False)
         entry = {
             "network": network,
             "display": f"{address} ({label})",
             "city": city,
+            "city_note": city_note,
             "country": country,
         }
         all_entries.append(entry)
@@ -358,11 +370,15 @@ def main():
         note = entry["note"]
         label = "Roblox, PINGABLE" if "PINGABLE" in note.upper() else "Roblox"
         display = f"{network}{(' ' + note) if note else ''}"
-        add_entry(entry["country"], entry["city"], display, label, str(network))
+        add_entry(
+            entry["country"], entry["city"], display, label, str(network),
+            city_note=entry.get("city_note"),
+        )
         roblox_output_entries.append({
             "network": network,
             "raw": entry["raw"],
             "city": entry["city"],
+            "city_note": entry.get("city_note"),
             "country": entry["country"],
         })
         roblox_count += 1
