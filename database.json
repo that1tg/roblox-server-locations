@@ -5072,6 +5072,14 @@
     "org": "AWS"
   },
   {
+    "cdir": "69.107.13.224/28",
+    "city": "Dublin",
+    "region": "Dublin 1",
+    "country": "Ireland",
+    "loc": "53.3494,-6.2606",
+    "org": "AWS"
+  },
+  {
     "cdir": "70.232.124.0/22",
     "city": "Dublin",
     "region": "Dublin 1",
@@ -7670,6 +7678,54 @@
     "country": "Poland",
     "loc": "52.2320,21.0067",
     "org": "AWS"
+  },
+  {
+    "cdir": "34.1.32.0/20",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
+  },
+  {
+    "cdir": "34.18.0.0/16",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
+  },
+  {
+    "cdir": "34.157.126.0/23",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
+  },
+  {
+    "cdir": "34.157.252.0/23",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
+  },
+  {
+    "cdir": "34.183.67.0/24",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
+  },
+  {
+    "cdir": "34.184.66.0/24",
+    "city": "Doha",
+    "region": "Doha",
+    "country": "Qatar",
+    "loc": "25.2856,51.5264",
+    "org": "GCP"
   },
   {
     "cdir": "1.178.89.0/24",

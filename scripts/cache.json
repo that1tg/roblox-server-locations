@@ -280,6 +280,10 @@
     "San Jose, CA|United States": {
       "region": "California",
       "loc": "37.33617,-121.89059"
+    },
+    "Doha, QA|Qatar": {
+      "region": "Doha",
+      "loc": "25.28563,51.52642"
     }
   }
 }
