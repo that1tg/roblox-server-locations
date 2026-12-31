@@ -474,9 +474,7 @@ def main():
     Path("roblox-ips.txt").write_text(roblox_text, encoding="utf-8")
     verified_text = sort_existing_location_file(Path("roblox-verified-ips.txt").read_text(encoding="utf-8"))
     Path("roblox-verified-ips.txt").write_text(verified_text, encoding="utf-8")
-    database = "\n".join(
-        json.dumps(item, indent=2, ensure_ascii=False) for item in records
-    ) + "\n"
+    database = json.dumps(records, indent=2, ensure_ascii=False) + "\n"
     Path("database.json").write_text(database, encoding="utf-8")
     print(f"Built {aws_count} AWS ranges, {ping_count} pingable IPs, and {len(records)} database records; syncToken={aws['syncToken']}")
 

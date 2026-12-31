@@ -1,37 +1,30 @@
-const DATABASE_URLS = [
-  "https://raw.githubusercontent.com/that1tg/roblox-server-locations/refs/heads/main/database.json",
-  "https://cdn.jsdelivr.net/gh/that1tg/roblox-server-locations@main/database.json"
-];
+import bundledDatabase from "../database.json";
 
-let databaseCache;
-let databaseTextCache;
-let databaseEtag;
-let databaseLastCheckedAt = 0;
-let lastGlobalLookupAt = 0;
-const lastUserLookupAt = new Map();
-
-// Keep the parsed database in each isolate and revalidate its GitHub ETag
-// periodically. The full JSON is downloaded again only when the GitHub blob changes.
-const DATABASE_REVALIDATE_INTERVAL = 60_000;
-const USER_LOOKUP_INTERVAL = 2_000;
-const GLOBAL_LOOKUP_INTERVAL = 1_000;
+const databaseCache = bundledDatabase;
+const databaseTextCache = JSON.stringify(databaseCache, null, 2);
 
 const HEADERS = {
   "content-type": "application/json; charset=utf-8",
-  "access-control-allow-origin": "*",
-  "cache-control": "public, max-age=300"
+  "access-control-allow-origin": "*"
 };
 
-function json(data, status = 200, cacheControl = status === 200
-  ? "public, max-age=300, stale-while-revalidate=60"
-  : "no-store") {
-  return new Response(JSON.stringify(data, null, 2), {
-    status,
-    headers: {
-      ...HEADERS,
-      "cache-control": cacheControl
-    }
-  });
+function json(data, status = 200) {
+  const headers = {
+    ...HEADERS,
+    "cache-control": status === 200 ? "public, max-age=300" : "no-store"
+  };
+  if (status === 200) {
+    headers["cloudflare-cdn-cache-control"] = "public, max-age=31536000";
+  }
+  return new Response(JSON.stringify(data, null, 2), { status, headers });
+}
+
+if (!Array.isArray(databaseCache) || !databaseCache.every(record =>
+  record && typeof record.cdir === "string" &&
+  typeof record.city === "string" &&
+  typeof record.country === "string"
+)) {
+  throw new Error("Bundled IP location database is invalid");
 }
 
 function parseIPv4(value) {
@@ -88,122 +81,6 @@ function matchesCIDR(ip, cidr, version) {
 
   const mask = prefix === 0 ? 0n : ((1n << BigInt(prefix)) - 1n) << BigInt(bits - prefix);
   return (ip & mask) === (network & mask);
-}
-
-function parseDatabase(text) {
-  const records = [];
-  let start = -1;
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === '"') inString = false;
-      continue;
-    }
-
-    if (char === '"') {
-      inString = true;
-    } else if (char === "{") {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (char === "}") {
-      depth--;
-      if (depth < 0) throw new Error("Invalid database");
-      if (depth === 0 && start !== -1) {
-        records.push(JSON.parse(text.slice(start, i + 1)));
-        start = -1;
-      }
-    }
-  }
-
-  if (depth !== 0 || inString || !records.length) {
-    throw new Error("Invalid database");
-  }
-  return records;
-}
-
-async function loadDatabase(etag) {
-  const failures = [];
-
-  for (let index = 0; index < DATABASE_URLS.length; index++) {
-    const url = DATABASE_URLS[index];
-    try {
-      const headers = index === 0 && etag ? { "If-None-Match": etag } : {};
-      const response = await fetch(url, {
-        headers,
-        // GitHub is the source of truth. Do not let an intermediary cache hide
-        // a newly committed database version from the ETag revalidation.
-        cf: { cacheTtl: 0 }
-      });
-
-      if (response.status === 304 && databaseCache) {
-        return { notModified: true, etag };
-      }
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-      const text = await response.text();
-      const records = parseDatabase(text);
-      if (!records.every(record =>
-        record && typeof record.cdir === "string" &&
-        typeof record.city === "string" &&
-        typeof record.country === "string"
-      )) {
-        throw new Error("Database contains an invalid record");
-      }
-
-      return {
-        text,
-        records,
-        etag: index === 0 ? response.headers.get("ETag") || undefined : undefined
-      };
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : "Unknown error";
-      failures.push(`${new URL(url).hostname}: ${reason}`);
-      console.error("IP location database source failed:", url, reason);
-    }
-  }
-
-  throw new Error(`All IP location database sources failed: ${failures.join("; ")}`);
-}
-
-async function getDatabase() {
-  const now = Date.now();
-  if (databaseCache && now - databaseLastCheckedAt < DATABASE_REVALIDATE_INTERVAL) {
-    return databaseCache;
-  }
-
-  // Do not share an in-flight Promise between Worker requests. Cloudflare
-  // binds pending Promises to the request that created them, so a later
-  // request must not await a Promise left over from an earlier request.
-  try {
-    const snapshot = await loadDatabase(databaseEtag);
-    if (!snapshot.notModified) {
-      databaseCache = snapshot.records;
-      databaseTextCache = snapshot.text;
-      databaseEtag = snapshot.etag;
-    }
-    databaseLastCheckedAt = Date.now();
-  } catch (error) {
-    // Keep serving the last known-good snapshot if GitHub is temporarily down.
-    // Retry after the normal interval instead of failing every API request.
-    databaseLastCheckedAt = Date.now();
-    if (!databaseCache) throw error;
-    console.error("Using cached IP location database after revalidation failure:",
-      error instanceof Error ? error.message : "Unknown error");
-  }
-
-  return databaseCache;
-}
-
-async function getDatabaseText() {
-  await getDatabase();
-  return databaseTextCache;
 }
 
 async function getExternalLocation(ip) {
@@ -288,10 +165,11 @@ export default {
 
     if (url.pathname === "/database.json") {
       try {
-        return new Response(await getDatabaseText(), {
+        return new Response(databaseTextCache, {
           headers: {
             ...HEADERS,
-            "cache-control": "public, max-age=300, stale-while-revalidate=60"
+            "cache-control": "public, max-age=0, must-revalidate",
+            "cloudflare-cdn-cache-control": "public, max-age=31536000"
           }
         });
       } catch (error) {
@@ -317,35 +195,8 @@ export default {
     const ip = version === 4 ? ipv4 : ipv6;
     if (!version) return json({ error: "Invalid IP address" }, 400);
 
-    const now = Date.now();
-    const userIP = request.headers.get("CF-Connecting-IP") || "unknown";
-    const lastUserLookup = lastUserLookupAt.get(userIP) || 0;
-
-    if (
-      now - lastUserLookup < USER_LOOKUP_INTERVAL ||
-      now - lastGlobalLookupAt < GLOBAL_LOOKUP_INTERVAL
-    ) {
-      return new Response(
-        '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error 429</title><style>body{font-family:Arial,sans-serif;background:Canvas;color:CanvasText;margin:0;padding:40px}h1{font-size:24px;font-weight:500}p{color:GrayText;font-size:14px}</style><script>setTimeout(() => location.reload(), 2000)</script></head><body><h1>Error 429</h1><p>Too many requests. Please wait a moment.</p></body></html>',
-        {
-          status: 429,
-          headers: {
-            "content-type": "text/html; charset=utf-8",
-            "cache-control": "no-store"
-          }
-        }
-      );
-    }
-
-    lastUserLookupAt.set(userIP, now);
-    lastGlobalLookupAt = now;
-
-    for (const [ip, timestamp] of lastUserLookupAt) {
-      if (now - timestamp >= USER_LOOKUP_INTERVAL) lastUserLookupAt.delete(ip);
-    }
-
     try {
-      const database = await getDatabase();
+      const database = databaseCache;
       const entry = database.find(item =>
         typeof item.cdir === "string" && matchesCIDR(ip, item.cdir, version)
       );

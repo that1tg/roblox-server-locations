@@ -60,9 +60,13 @@ The Wrangler configuration names the Worker `api`. Cloudflare's `workers.dev` ho
 
 ### Caching
 
-The Worker enables Cloudflare Workers Cache for successful GET responses. Successful API responses and `/database.json` are cached for five minutes, with a short stale-while-revalidate window. Cache hits reduce Worker execution and CPU use, but **still count as incoming Worker requests** under Cloudflare's Workers request allowance.
+The complete `database.json` file is bundled into the Worker when Cloudflare builds a deployment. **IP lookups do not fetch the database from GitHub at runtime**, and they do not make a database subrequest. The Worker also serves the bundled snapshot at `/database.json`.
 
-The Worker keeps the parsed database in each runtime isolate and revalidates the GitHub raw-file ETag every 60 seconds. If GitHub reports that the file has not changed, the existing parsed database is retained; the full database is downloaded and parsed again only after its ETag changes. If GitHub is temporarily unavailable, the last known-good database remains in use. Because API responses are separately edge-cached, a database update may take up to the response-cache lifetime (plus the stale window) to appear in an already-cached IP result.
+When the repository's `database.json` changes on `main`, the connected Cloudflare Workers Build starts a new deployment. The new Worker version includes the updated database. Workers Cache uses version-isolated entries by default, so the new version does not reuse cached API responses from the previous version. The update becomes active as the deployment rolls out; it is not instantaneous at the exact Git push.
+
+Workers Cache is enabled in `wrangler.jsonc`. Successful GET responses are cached at Cloudflare's edge for up to one year per Worker version; API responses remain browser-cacheable for five minutes, while browsers revalidate `/database.json`. A new Worker deployment automatically starts with a fresh edge cache.
+
+The database file is a standard JSON array, so it can also be downloaded and parsed directly by self-hosted applications. External geolocation-provider requests (IPinfo, then ipwho.is) are still made only when an IP is not found in the bundled local database.
 
 
 ## How to identify a Roblox game-server IP
