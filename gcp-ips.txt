@@ -1,6 +1,6 @@
 GCP IP Ranges Associated with Roblox Servers
 ============================================
-Last updated: 2027-01-01
+Last updated: 2027-01-02
 
 Qatar
 -----
